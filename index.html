@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>青瓷工坊 - 3D虚拟陶艺体验</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <header>
+        <h1>🏺 青瓷工坊</h1>
+        <p class="subtitle">指尖艺术，传承千年</p>
+    </header>
+
+    <nav class="tabs">
+        <button class="tab active" data-tab="sculpt">塑形</button>
+        <button class="tab" data-tab="pattern">纹样</button>
+        <button class="tab" data-tab="sketch">草图</button>
+        <button class="tab" data-tab="fire">烧制</button>
+    </nav>
+
+    <main>
+        <!-- 塑形面板 -->
+        <section id="sculpt" class="panel active">
+            <div class="sculpt-container">
+                <div class="combined-section">
+                    <h3>🏺 陶瓷塑形工作台</h3>
+                    <div class="combined-view">
+                        <div class="camera-area">
+                            <h4>📷 手势识别</h4>
+                            <div class="video-wrapper">
+                                <video id="camera" autoplay playsinline></video>
+                                <canvas id="handCanvas" width="640" height="480"></canvas>
+                            </div>
+                            <div class="gesture-info">
+                                <p>当前手势: <span id="gestureText">等待识别...</span></p>
+                                <p>参数: <span id="pinchDistance">--</span></p>
+                                <div style="margin-top: 10px; font-size: 0.85em; color: #666;">
+                                    <strong>操作提示：</strong><br>
+                                    👆 伸出食指：描边塑形模式<br>
+                                    👌 拇指+食指捏合：收缩<br>
+                                    ✋ 拇指+食指张开：扩展
+                                </div>
+                            </div>
+                        </div>
+                        <div class="pottery-area">
+                            <div
+                                style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                                <h4 style="margin: 0;">🏺 3D瓷器预览</h4>
+                                <label style="color: #0d7377; font-weight: bold; font-size: 0.9em;">
+                                    <input type="checkbox" id="manualMode"> 手动调节
+                                </label>
+                            </div>
+                            <div style="display: flex; gap: 15px; align-items: flex-start;">
+                                <div style="flex: 1; min-width: 0;">
+                                    <div id="potteryContainer"></div>
+                                    <p class="hint">拖拽旋转 | 滚轮缩放</p>
+                                </div>
+                                <div id="manualControls"
+                                    style="display: none; width: 220px; max-height: 450px; overflow-y: auto; background: #f5f5f5; padding: 12px; border-radius: 8px; flex-shrink: 0; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
+                                    <div id="sliderContainer"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="camera-controls">
+                        <button id="startCamera" class="btn primary">开启摄像头</button>
+                        <button id="stopCamera" class="btn secondary">关闭摄像头</button>
+                        <button id="lockShaping" class="btn primary">🔒 锁定塑形</button>
+                        <button id="resetPottery" class="btn secondary">重置</button>
+                        <button id="smoothPottery" class="btn secondary">平滑</button>
+                        <button id="clearPath" class="btn secondary">清除轨迹</button>
+                    </div>
+                    <div class="height-control"
+                        style="margin-top: 15px; padding: 15px; background: #e8f4f4; border-radius: 8px;">
+                        <label
+                            style="display: flex; align-items: center; justify-content: space-between; color: #0d7377; font-weight: bold; margin-bottom: 10px;">
+                            <span>📏 陶瓷高度</span>
+                            <span id="heightValue" style="font-size: 1.1em;">3.0</span>
+                        </label>
+                        <div style="display: flex; gap: 10px; align-items: center;">
+                            <button id="decreaseHeight" class="btn secondary" style="padding: 8px 15px;">-</button>
+                            <input type="range" id="heightSlider" min="1.5" max="5" step="0.1" value="3"
+                                style="flex: 1; cursor: pointer;">
+                            <button id="increaseHeight" class="btn secondary" style="padding: 8px 15px;">+</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 纹样面板 -->
+        <section id="pattern" class="panel">
+            <h3>🎨 青花纹样选择</h3>
+
+            <div class="custom-pattern-section"
+                style="background: #e8f4f4; padding: 20px; border-radius: 10px; margin-bottom: 20px;">
+                <h4 style="color: #0d7377; margin-top: 0;">🎨 图案类型选择</h4>
+                <div style="display: flex; gap: 10px; margin-bottom: 15px;">
+                    <button id="useTraditionalPattern" class="btn primary" style="flex: 1;">使用传统纹样</button>
+                    <button id="useCustomPattern" class="btn secondary" style="flex: 1;">使用自定义图案</button>
+                    <button id="clearAllPatterns" class="btn secondary">清除所有图案</button>
+                </div>
+                <div id="customPatternUploadArea" style="display: none;">
+                    <h4 style="color: #0d7377; margin-top: 0; font-size: 1em;">📤 上传自定义图案</h4>
+                    <div style="display: flex; gap: 15px; align-items: center; flex-wrap: wrap;">
+                        <input type="file" id="patternUpload" accept="image/*" style="flex: 1; min-width: 200px;">
+                    </div>
+                </div>
+
+                <div id="patternAdjustArea"
+                    style="margin-top: 15px; padding: 15px; background: #f0f8f8; border-radius: 8px;">
+                    <h4 style="color: #0d7377; margin-top: 0; font-size: 1em;">🎚️ 图案调节</h4>
+
+                    <!-- 图案大小 -->
+                    <div style="margin-bottom: 15px;">
+                        <label
+                            style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px;">
+                            <span style="font-weight: bold; color: #0d7377;">图案大小</span>
+                            <span id="patternScaleValue" style="color: #0d7377;">1.0x</span>
+                        </label>
+                        <input type="range" id="patternScale" min="0.1" max="3" step="0.1" value="1"
+                            style="width: 100%; cursor: pointer;">
+                    </div>
+
+                    <!-- 图案位置 -->
+                    <div>
+                        <label style="display: block; font-weight: bold; color: #0d7377; margin-bottom: 8px;">
+                            图案位置偏移
+                        </label>
+                        <div
+                            style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; max-width: 150px; margin: 0 auto;">
+                            <div></div>
+                            <button id="patternUp" class="btn secondary" style="padding: 8px;">↑</button>
+                            <div></div>
+                            <button id="patternLeft" class="btn secondary" style="padding: 8px;">←</button>
+                            <button id="patternReset" class="btn secondary" style="padding: 8px;">⊙</button>
+                            <button id="patternRight" class="btn secondary" style="padding: 8px;">→</button>
+                            <div></div>
+                            <button id="patternDown" class="btn secondary" style="padding: 8px;">↓</button>
+                            <div></div>
+                        </div>
+                        <div style="text-align: center; margin-top: 8px; font-size: 0.85em; color: #666;">
+                            偏移: X=<span id="offsetXValue">0</span>, Y=<span id="offsetYValue">0</span>
+                        </div>
+                    </div>
+                </div>
+                <div style="margin-top: 15px;">
+                    <div style="font-size: 0.95em; color: #0d7377; margin-bottom: 8px; font-weight: bold;">
+                        📍 图案位置（可多选）：
+                    </div>
+                    <div style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 15px;">
+                        <label class="position-checkbox">
+                            <input type="checkbox" class="pattern-position-check" value="outside" checked>
+                            <span class="checkbox-label">外侧</span>
+                        </label>
+                        <label class="position-checkbox">
+                            <input type="checkbox" class="pattern-position-check" value="inside-wall">
+                            <span class="checkbox-label">内侧 - 壁面（侧面）</span>
+                        </label>
+                        <label class="position-checkbox">
+                            <input type="checkbox" class="pattern-position-check" value="inside-bottom">
+                            <span class="checkbox-label">内侧 - 底部</span>
+                        </label>
+                    </div>
+                    <label style="display: flex; align-items: center; gap: 5px;">
+                        <input type="checkbox" id="patternRepeat" checked> 图案循环平铺
+                    </label>
+                    <label style="display: flex; align-items: center; gap: 5px; margin-top: 5px;">
+                        <input type="checkbox" id="patternKeepRatio" checked> 保持图片比例
+                    </label>
+                </div>
+                <div id="patternPreview" style="margin-top: 10px; display: none;">
+                    <img id="patternPreviewImg" style="max-width: 100%; max-height: 100px; border-radius: 5px;">
+                </div>
+            </div>
+
+            <h4 style="color: #0d7377;">传统纹样</h4>
+            <div class="pattern-gallery">
+                <div class="pattern-item" data-pattern="dragon">
+                    <div class="pattern-preview dragon"></div>
+                    <span>祥龙纹</span>
+                </div>
+                <div class="pattern-item" data-pattern="phoenix">
+                    <div class="pattern-preview phoenix"></div>
+                    <span>凤凰纹</span>
+                </div>
+                <div class="pattern-item" data-pattern="lotus">
+                    <div class="pattern-preview lotus"></div>
+                    <span>莲花纹</span>
+                </div>
+                <div class="pattern-item" data-pattern="cloud">
+                    <div class="pattern-preview cloud"></div>
+                    <span>祥云纹</span>
+                </div>
+                <div class="pattern-item" data-pattern="bamboo">
+                    <div class="pattern-preview bamboo"></div>
+                    <span>竹叶纹</span>
+                </div>
+                <div class="pattern-item" data-pattern="wave">
+                    <div class="pattern-preview wave"></div>
+                    <span>海浪纹</span>
+                </div>
+                <div class="pattern-item" data-pattern="peony">
+                    <div class="pattern-preview peony"></div>
+                    <span>牡丹纹</span>
+                </div>
+                <div class="pattern-item" data-pattern="fish">
+                    <div class="pattern-preview fish"></div>
+                    <span>鲤鱼纹</span>
+                </div>
+            </div>
+            <div class="pattern-preview-3d">
+                <div id="patternContainer"></div>
+            </div>
+        </section>
+
+        <!-- 草图面板 -->
+        <section id="sketch" class="panel">
+            <h3>✏️ 设计草图</h3>
+            <div class="sketch-container">
+                <canvas id="sketchCanvas" width="700" height="500"></canvas>
+                <div class="sketch-tools">
+                    <button id="generateSketch" class="btn primary">生成草图</button>
+                    <button id="downloadSketch" class="btn secondary">下载草图</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 烧制面板 -->
+        <section id="fire" class="panel">
+            <h3>🔥 窑火烧制</h3>
+            <div class="fire-container">
+                <div class="kiln-wrapper">
+                    <div id="kilnContainer"></div>
+                    <div class="fire-overlay" id="fireOverlay"></div>
+                </div>
+                <div class="fire-controls">
+                    <div class="temperature">
+                        <label>窑温: <span id="tempValue">800</span>°C</label>
+                        <input type="range" id="temperature" min="800" max="1300" value="800">
+                    </div>
+                    <button id="startFiring" class="btn primary fire-btn">开始烧制</button>
+                    <div id="firingStatus" class="firing-status"></div>
+                </div>
+                <div class="final-result" id="finalResult" style="display:none;">
+                    <h4>🎉 烧制完成!</h4>
+                    <div id="finalContainer"></div>
+                    <div style="display: flex; gap: 10px; margin-top: 15px;">
+                        <button id="downloadFinal" class="btn primary">保存图片</button>
+                        <button id="export3DModel" class="btn primary">导出3D模型</button>
+                    </div>
+                    <p style="margin-top: 10px; font-size: 0.9em; color: #666;">
+                        💡 导出的3D模型(.gltf)可以在3D查看器中打开查看
+                    </p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <p>青瓷工坊 © 2025 | 传承中华陶瓷文化</p>
+    </footer>
+
+    <script src="libs/three.min.js"></script>
+    <script src="libs/OrbitControls.js"></script>
+    <script src="libs/GLTFExporter.js"></script>
+    <script src="libs/hands.js"></script>
+    <script src="libs/camera_utils.js"></script>
+    <script src="libs/drawing_utils.js"></script>
+    <script src="app.js"></script>
+</body>
+
+</html>

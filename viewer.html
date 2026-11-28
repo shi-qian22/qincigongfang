@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>青瓷3D查看器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 {
+            color: #0d7377;
+            font-size: 2em;
+            margin-bottom: 5px;
+        }
+
+        .subtitle {
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+            max-width: 1400px;
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        .upload-section {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .upload-area {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .file-input-wrapper {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        input[type="file"] {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #0d7377;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+
+        .btn.primary {
+            background: linear-gradient(135deg, #0d7377, #14a3a8);
+            color: white;
+        }
+
+        .btn.primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(13, 115, 119, 0.4);
+        }
+
+        .btn.secondary {
+            background: #e0e0e0;
+            color: #333;
+        }
+
+        .btn.secondary:hover {
+            background: #d0d0d0;
+        }
+
+        .viewer-container {
+            flex: 1;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            position: relative;
+            min-height: 500px;
+            overflow: hidden;
+        }
+
+        #viewer {
+            width: 100%;
+            height: 100%;
+            min-height: 500px;
+        }
+
+        .controls-panel {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+            z-index: 10;
+        }
+
+        .control-group {
+            margin-bottom: 15px;
+        }
+
+        .control-group:last-child {
+            margin-bottom: 0;
+        }
+
+        .control-group label {
+            display: block;
+            color: #0d7377;
+            font-weight: bold;
+            margin-bottom: 5px;
+            font-size: 0.9em;
+        }
+
+        .control-group button {
+            width: 100%;
+            margin-bottom: 5px;
+        }
+
+        .info-panel {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+            z-index: 10;
+            max-width: 300px;
+        }
+
+        .info-panel h3 {
+            color: #0d7377;
+            margin-bottom: 10px;
+            font-size: 1.1em;
+        }
+
+        .info-panel p {
+            color: #666;
+            font-size: 0.9em;
+            margin: 5px 0;
+        }
+
+        .loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            color: #0d7377;
+            font-size: 1.2em;
+            z-index: 5;
+        }
+
+        .loading-spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #0d7377;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        footer {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 15px;
+            text-align: center;
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        .hint {
+            text-align: center;
+            color: #999;
+            font-size: 0.85em;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <h1>🏺 青瓷3D查看器</h1>
+        <p class="subtitle">查看和探索您的3D瓷器作品</p>
+    </header>
+
+    <main>
+        <div class="upload-section">
+            <h3 style="color: #0d7377; margin-bottom: 15px;">📂 加载3D模型</h3>
+            <div class="upload-area">
+                <div class="file-input-wrapper">
+                    <input type="file" id="modelUpload" accept=".glb,.gltf" />
+                </div>
+                <button id="loadSample" class="btn secondary">加载示例模型</button>
+            </div>
+            <p class="hint">支持 .glb 和 .gltf 格式的3D模型文件</p>
+        </div>
+
+        <div class="viewer-container">
+            <div id="viewer"></div>
+            <div id="loading" class="loading" style="display: none;">
+                <div class="loading-spinner"></div>
+                <p>正在加载模型...</p>
+            </div>
+
+            <div class="controls-panel">
+                <div class="control-group">
+                    <label>视图控制</label>
+                    <button id="resetView" class="btn secondary">重置视角</button>
+                    <button id="toggleRotation" class="btn secondary">自动旋转</button>
+                </div>
+                <div class="control-group">
+                    <label>背景</label>
+                    <button id="bgWhite" class="btn secondary">白色</button>
+                    <button id="bgGray" class="btn secondary">灰色</button>
+                    <button id="bgDark" class="btn secondary">深色</button>
+                </div>
+            </div>
+
+            <div class="info-panel" id="infoPanel" style="display: none;">
+                <h3>📊 模型信息</h3>
+                <p>文件名: <span id="fileName">--</span></p>
+                <p>顶点数: <span id="vertexCount">--</span></p>
+                <p>面数: <span id="faceCount">--</span></p>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <p>青瓷工坊 © 2025 | 3D查看器</p>
+    </footer>
+
+    <script src="libs/three.min.js"></script>
+    <script src="libs/OrbitControls.js"></script>
+    <script src="libs/GLTFLoader.js"></script>
+    <script>
+        let scene, camera, renderer, controls, model;
+        let autoRotate = false;
+
+        // 初始化3D场景
+        function init() {
+            const container = document.getElementById('viewer');
+            const width = container.clientWidth;
+            const height = container.clientHeight;
+
+            // 场景
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0xf5f5f5);
+
+            // 相机 - 增大视野角度以显示完整模型
+            camera = new THREE.PerspectiveCamera(75, width / height, 0.1, 1000);
+            camera.position.set(0, 2, 10);
+
+            // 渲染器
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(width, height);
+            renderer.setPixelRatio(window.devicePixelRatio);
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            container.appendChild(renderer.domElement);
+
+            // 控制器
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.05;
+            controls.minDistance = 1;
+            controls.maxDistance = 50;
+
+            // 灯光
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+            scene.add(ambientLight);
+
+            const mainLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            mainLight.position.set(5, 10, 5);
+            mainLight.castShadow = true;
+            scene.add(mainLight);
+
+            const fillLight = new THREE.DirectionalLight(0x87ceeb, 0.3);
+            fillLight.position.set(-5, 5, -5);
+            scene.add(fillLight);
+
+            const rimLight = new THREE.DirectionalLight(0xffffff, 0.2);
+            rimLight.position.set(0, -5, 5);
+            scene.add(rimLight);
+
+            // 地面
+            const groundGeometry = new THREE.CircleGeometry(10, 64);
+            const groundMaterial = new THREE.MeshStandardMaterial({
+                color: 0xe0e0e0,
+                roughness: 0.8
+            });
+            const ground = new THREE.Mesh(groundGeometry, groundMaterial);
+            ground.rotation.x = -Math.PI / 2;
+            ground.position.y = -2;
+            ground.receiveShadow = true;
+            scene.add(ground);
+
+            // 响应窗口大小变化
+            window.addEventListener('resize', onWindowResize);
+
+            // 动画循环
+            animate();
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            controls.update();
+
+            if (autoRotate && model) {
+                model.rotation.y += 0.005;
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        function onWindowResize() {
+            const container = document.getElementById('viewer');
+            const width = container.clientWidth;
+            const height = container.clientHeight;
+
+            camera.aspect = width / height;
+            camera.updateProjectionMatrix();
+            renderer.setSize(width, height);
+        }
+
+        // 加载3D模型
+        function loadModel(file) {
+            const loading = document.getElementById('loading');
+            loading.style.display = 'block';
+
+            // 移除旧模型
+            if (model) {
+                scene.remove(model);
+                model.traverse((child) => {
+                    if (child.geometry) child.geometry.dispose();
+                    if (child.material) {
+                        if (Array.isArray(child.material)) {
+                            child.material.forEach(mat => mat.dispose());
+                        } else {
+                            child.material.dispose();
+                        }
+                    }
+                });
+            }
+
+            const loader = new THREE.GLTFLoader();
+            const url = URL.createObjectURL(file);
+
+            loader.load(
+                url,
+                (gltf) => {
+                    console.log('GLB加载成功！');
+                    console.log('gltf对象:', gltf);
+                    console.log('场景:', gltf.scene);
+                    console.log('场景子对象数量:', gltf.scene.children.length);
+
+                    model = gltf.scene;
+
+                    // 遍历所有子对象
+                    let meshCount = 0;
+                    model.traverse((child) => {
+                        console.log('子对象:', child.type, child);
+                        if (child.isMesh) {
+                            meshCount++;
+                            console.log('  - Mesh #' + meshCount);
+                            console.log('  - 几何体:', child.geometry);
+                            console.log('  - 材质:', child.material);
+                        }
+                    });
+
+                    console.log('总共找到', meshCount, '个Mesh对象');
+
+                    // 计算模型边界并居中
+                    const box = new THREE.Box3().setFromObject(model);
+                    const center = box.getCenter(new THREE.Vector3());
+                    const size = box.getSize(new THREE.Vector3());
+
+                    console.log('模型边界:', box);
+                    console.log('模型中心:', center);
+                    console.log('模型尺寸:', size);
+
+                    // 居中模型
+                    model.position.sub(center);
+
+                    // 调整相机位置以适应模型
+                    const maxDim = Math.max(size.x, size.y, size.z);
+                    const fov = camera.fov * (Math.PI / 180);
+                    let cameraZ = Math.abs(maxDim / 2 / Math.tan(fov / 2));
+                    cameraZ *= 2.2; // 增加边距以确保模型完整显示
+
+                    camera.position.set(0, size.y / 2, cameraZ);
+                    camera.lookAt(0, 0, 0);
+                    controls.target.set(0, 0, 0);
+                    controls.update();
+
+                    // 启用阴影
+                    model.traverse((child) => {
+                        if (child.isMesh) {
+                            child.castShadow = true;
+                            child.receiveShadow = true;
+                        }
+                    });
+
+                    scene.add(model);
+                    loading.style.display = 'none';
+
+                    // 显示模型信息
+                    showModelInfo(file.name, model);
+
+                    URL.revokeObjectURL(url);
+                },
+                (progress) => {
+                    console.log('加载进度:', (progress.loaded / progress.total * 100).toFixed(2) + '%');
+                },
+                (error) => {
+                    console.error('加载失败:', error);
+                    alert('模型加载失败: ' + error.message);
+                    loading.style.display = 'none';
+                    URL.revokeObjectURL(url);
+                }
+            );
+        }
+
+        // 显示模型信息
+        function showModelInfo(fileName, model) {
+            let vertexCount = 0;
+            let faceCount = 0;
+
+            model.traverse((child) => {
+                if (child.isMesh && child.geometry) {
+                    const geometry = child.geometry;
+                    if (geometry.attributes.position) {
+                        vertexCount += geometry.attributes.position.count;
+                    }
+                    if (geometry.index) {
+                        faceCount += geometry.index.count / 3;
+                    } else if (geometry.attributes.position) {
+                        faceCount += geometry.attributes.position.count / 3;
+                    }
+                }
+            });
+
+            document.getElementById('fileName').textContent = fileName;
+            document.getElementById('vertexCount').textContent = vertexCount.toLocaleString();
+            document.getElementById('faceCount').textContent = Math.floor(faceCount).toLocaleString();
+            document.getElementById('infoPanel').style.display = 'block';
+        }
+
+        // 初始化
+        init();
+
+        // 事件监听 - 必须在init()之后，确保scene等变量已初始化
+        document.getElementById('modelUpload').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                loadModel(file);
+            }
+        });
+
+        document.getElementById('resetView').addEventListener('click', () => {
+            if (model) {
+                // 如果有模型，重新计算最佳视角
+                const box = new THREE.Box3().setFromObject(model);
+                const size = box.getSize(new THREE.Vector3());
+                const maxDim = Math.max(size.x, size.y, size.z);
+                const fov = camera.fov * (Math.PI / 180);
+                let cameraZ = Math.abs(maxDim / 2 / Math.tan(fov / 2));
+                cameraZ *= 2.2;
+                camera.position.set(0, size.y / 2, cameraZ);
+            } else {
+                camera.position.set(0, 2, 10);
+            }
+            camera.lookAt(0, 0, 0);
+            controls.target.set(0, 0, 0);
+            controls.update();
+        });
+
+        document.getElementById('toggleRotation').addEventListener('click', () => {
+            autoRotate = !autoRotate;
+            const btn = document.getElementById('toggleRotation');
+            btn.textContent = autoRotate ? '停止旋转' : '自动旋转';
+        });
+
+        document.getElementById('bgWhite').addEventListener('click', () => {
+            console.log('切换到白色背景');
+            if (scene) {
+                scene.background = new THREE.Color(0xffffff);
+                console.log('背景已设置为:', scene.background);
+            } else {
+                console.error('scene未初始化！');
+            }
+        });
+
+        document.getElementById('bgGray').addEventListener('click', () => {
+            console.log('切换到灰色背景');
+            if (scene) {
+                scene.background = new THREE.Color(0xf5f5f5);
+                console.log('背景已设置为:', scene.background);
+            } else {
+                console.error('scene未初始化！');
+            }
+        });
+
+        document.getElementById('bgDark').addEventListener('click', () => {
+            console.log('切换到深色背景');
+            if (scene) {
+                scene.background = new THREE.Color(0x1a1a2e);
+                console.log('背景已设置为:', scene.background);
+            } else {
+                console.error('scene未初始化！');
+            }
+        });
+    </script>
+</body>
+
+</html>
